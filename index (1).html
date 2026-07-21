@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POINTFRESH - Dashboard de Inventario</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --pink-pastel: #F8C8DC;
+            --pink-accent: #F472B6;
+            --pink-glow: rgba(248, 200, 220, 0.15);
+            --bg-dark: #0F172A;
+            --card-dark: #1E293B;
+            --card-border: #334155;
+            --text-main: #F8FAFC;
+            --text-muted: #94A3B8;
+            --black: #020617;
+            --danger: #EF4444;
+            --success: #34D399;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; }
+
+        /* Sidebar - MODO PC */
+        sidebar { width: 260px; background-color: var(--black); border-right: 1px solid var(--card-border); padding: 28px 18px; display: flex; flex-direction: column; justify-content: space-between; position: fixed; height: 100vh; z-index: 50; }
+        .brand { font-size: 1.4rem; font-weight: 800; border-bottom: 1px solid var(--card-border); padding-bottom: 20px; margin-bottom: 24px; display: flex; align-items: center; gap: 12px; letter-spacing: -0.5px; }
+        .brand span { color: var(--pink-pastel); }
+        .nav-menu { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+        .nav-item button { width: 100%; background: none; border: none; color: var(--text-muted); padding: 14px 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .nav-item button:hover { background-color: var(--card-dark); color: var(--text-main); }
+        .nav-item.active button { background-color: var(--pink-pastel); color: var(--black); font-weight: 800; }
+        .badge { background: var(--card-dark); color: var(--pink-pastel); padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; border: 1px solid var(--card-border); }
+        .nav-item.active .badge { background: var(--black); color: var(--white); border: none; }
+
+        /* Bottom Nav - MODO CELULAR */
+        .mobile-nav { display: none; position: fixed; bottom: 0; left: 0; width: 100%; background: var(--black); border-top: 1px solid var(--card-border); z-index: 100; padding: 10px 16px; justify-content: space-around; backdrop-filter: blur(10px); }
+        .mobile-nav button { background: none; border: none; color: var(--text-muted); display: flex; flex-direction: column; align-align: center; items-center: center; gap: 4px; font-size: 0.75rem; font-weight: 600; cursor: pointer; }
+        .mobile-nav button.active { color: var(--pink-pastel); }
+        .mobile-nav button i { font-size: 1.2rem; }
+
+        /* Contenido Principal */
+        main { margin-left: 260px; flex: 1; padding: 32px 40px; width: calc(100% - 260px); }
+        
+        .header-banner { background: linear-gradient(135deg, #1E293B, #0F172A); border: 1px solid var(--card-border); padding: 28px 32px; border-radius: 20px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+        .header-banner::before { content: ''; position: absolute; top: 0; left: 0; width: 6px; height: 100%; background: var(--pink-pastel); }
+        .header-banner h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+        .header-banner p { color: var(--text-muted); font-size: 0.9rem; margin-top: 4px; }
+
+        /* Barra de herramientas */
+        .toolbar { display: flex; gap: 16px; margin-bottom: 28px; align-items: center; }
+        .search-box { flex: 1; position: relative; }
+        .search-box i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { width: 100%; padding: 14px 18px 14px 48px; border-radius: 14px; border: 1px solid var(--card-border); background: var(--card-dark); color: var(--text-main); font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; }
+        .search-box input:focus { border-color: var(--pink-pastel); box-shadow: 0 0 0 3px var(--pink-glow); }
+
+        .btn-add { background: var(--pink-pastel); color: var(--black); border: none; padding: 14px 24px; border-radius: 14px; font-weight: 800; cursor: pointer; display: flex; align-items: center; gap: 10px; transition: all 0.2s; box-shadow: 0 4px 15px rgba(248, 200, 220, 0.2); }
+        .btn-add:hover { background: var(--pink-accent); transform: translateY(-2px); color: var(--black); }
+
+        /* Grid de Productos */
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 24px; }
+        .card { background: var(--card-dark); border: 1px solid var(--card-border); border-radius: 20px; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.25s, box-shadow 0.25s; }
+        .card:hover { transform: translateY(-5px); box-shadow: 0 12px 24px rgba(0,0,0,0.4); border-color: #475569; }
+        
+        .card-img-container { width: 100%; height: 170px; position: relative; background: #020617; }
+        .card-img { width: 100%; height: 100%; object-fit: cover; }
+        .card-body { padding: 20px; display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
+
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .card-title { font-weight: 700; font-size: 1.15rem; color: var(--text-main); }
+        .actions-card { display: flex; gap: 6px; }
+        .btn-icon { background: rgba(255,255,255,0.05); border: 1px solid var(--card-border); color: var(--text-muted); cursor: pointer; font-size: 0.85rem; padding: 8px; border-radius: 8px; transition: all 0.2s; }
+        .btn-icon:hover { color: var(--text-main); background: var(--card-border); }
+        .btn-icon.del:hover { color: var(--danger); border-color: var(--danger); }
+
+        /* Desglose de precios */
+        .price-tag-group { background: rgba(15, 23, 42, 0.6); border-radius: 12px; padding: 12px; display: flex; justify-content: space-between; margin-bottom: 16px; border: 1px solid rgba(255,255,255,0.05); }
+        .price-item { text-align: center; }
+        .price-item label { font-size: 0.68rem; color: var(--text-muted); font-weight: 700; display: block; text-transform: uppercase; margin-bottom: 2px; }
+        .price-item span { font-size: 0.95rem; font-weight: 800; color: var(--text-main); }
+        .price-item.gain span { color: var(--success); }
+
+        /* Controles de Stock */
+        .stock-box { background: rgba(15, 23, 42, 0.8); padding: 10px 14px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border: 1px solid var(--card-border); }
+        .btn-qty { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--card-border); background: var(--card-dark); color: var(--text-main); font-weight: 800; cursor: pointer; transition: all 0.2s; }
+        .btn-qty:hover { background: var(--pink-pastel); color: var(--black); }
+        .btn-order { width: 100%; background: var(--black); color: var(--text-main); border: 1px solid var(--card-border); padding: 12px; border-radius: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; display: flex; justify-content: center; align-items: center; gap: 8px; }
+        .btn-order:hover { background: var(--pink-pastel); color: var(--black); border-color: var(--pink-pastel); }
+
+        /* Tabla Pedidos */
+        .table-card { background: var(--card-dark); border-radius: 20px; border: 1px solid var(--card-border); overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 18px 24px; text-align: left; border-bottom: 1px solid var(--card-border); }
+        th { background: rgba(15, 23, 42, 0.8); font-size: 0.8rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+        .btn-complete { background: var(--pink-pastel); color: var(--black); border: none; padding: 8px 16px; border-radius: 10px; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+        .btn-complete:hover { background: var(--pink-accent); }
+
+        /* Modales Dark */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 200; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        .modal { background: var(--card-dark); border: 1px solid var(--card-border); width: 90%; max-width: 450px; padding: 28px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+        .modal h3 { margin-bottom: 20px; font-size: 1.3rem; font-weight: 800; color: var(--text-main); }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 8px; color: var(--text-muted); }
+        .form-group input { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--card-border); background: var(--bg-dark); color: var(--text-main); outline: none; }
+        .form-group input:focus { border-color: var(--pink-pastel); }
+        .modal-btns { display: flex; gap: 12px; margin-top: 24px; }
+
+        .hidden { display: none !important; }
+
+        /* RESPONSIVE DESIGN - MEDIA QUERIES (CELULAR) */
+        @media (max-width: 768px) {
+            sidebar { display: none; }
+            .mobile-nav { display: flex; }
+            main { margin-left: 0; width: 100%; padding: 20px 16px 100px 16px; }
+            .header-banner { padding: 20px; flex-direction: column; align-items: flex-start; gap: 8px; }
+            .header-banner h1 { font-size: 1.4rem; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .btn-add { justify-content: center; }
+            .products-grid { grid-template-columns: 1fr; }
+            th, td { padding: 12px 14px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Sidebar Navegación PC -->
+    <sidebar>
+        <div>
+            <div class="brand"><i class="fa-solid fa-bolt" style="color:var(--pink-pastel)"></i> POINT<span>FRESH</span></div>
+            <ul class="nav-menu">
+                <li class="nav-item active" id="nav-prod"><button onclick="showTab('prod')"><span><i class="fa-solid fa-boxes-stacked" style="margin-right:8px;"></i> Productos</span> <span class="badge" id="b-prod">0</span></button></li>
+                <li class="nav-item" id="nav-out"><button onclick="showTab('out')"><span><i class="fa-solid fa-triangle-exclamation" style="margin-right:8px;"></i> Agotados</span> <span class="badge" id="b-out">0</span></button></li>
+                <li class="nav-item" id="nav-ord"><button onclick="showTab('ord')"><span><i class="fa-solid fa-truck-ramp-box" style="margin-right:8px;"></i> Pedidos</span> <span class="badge" id="b-ord">0</span></button></li>
+            </ul>
+        </div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); text-align: center;">POINTFRESH Pro v4.0</div>
+    </sidebar>
+
+    <!-- Barra Navegación Celular -->
+    <div class="mobile-nav">
+        <button id="mnav-prod" class="active" onclick="showTab('prod')"><i class="fa-solid fa-boxes-stacked"></i><span>Stock</span></button>
+        <button id="mnav-out" onclick="showTab('out')"><i class="fa-solid fa-triangle-exclamation"></i><span>Agotados</span></button>
+        <button id="mnav-ord" onclick="showTab('ord')"><i class="fa-solid fa-truck-ramp-box"></i><span>Pedidos</span></button>
+    </div>
+
+    <!-- Contenido Principal -->
+    <main>
+        <div class="header-banner">
+            <div>
+                <h1 id="title">Inventario de Productos</h1>
+                <p id="desc">Control integral de existencias, costos y ganancias.</p>
+            </div>
+        </div>
+
+        <div class="toolbar">
+            <div class="search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-input" placeholder="Buscar producto por nombre..." onkeyup="render()">
+            </div>
+            <button class="btn-add" onclick="openProductModal()"><i class="fa-solid fa-plus"></i> Nuevo Producto</button>
+        </div>
+
+        <div id="view-prod" class="products-grid"></div>
+        <div id="view-out" class="products-grid hidden"></div>
+        <div id="view-ord" class="table-card hidden">
+            <table>
+                <thead>
+                    <tr><th>Producto</th><th>Cantidad</th><th>Estado</th><th>Acción</th></tr>
+                </thead>
+                <tbody id="tbody-ord"></tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Modal Formulario Producto -->
+    <div class="modal-overlay" id="prod-modal">
+        <div class="modal">
+            <h3 id="modal-title">Agregar Nuevo Producto</h3>
+            <form id="prod-form" onsubmit="saveProduct(event)">
+                <input type="hidden" id="edit-id">
+                <div class="form-group">
+                    <label>Nombre del Producto:</label>
+                    <input type="text" id="p-name" required placeholder="Ej. Inka Cola 500ml">
+                </div>
+                <div class="form-group">
+                    <label>Foto de tus Archivos:</label>
+                    <input type="file" id="p-img-file" accept="image/*">
+                </div>
+                <div style="display:flex; gap:12px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>P. Compra (S/):</label>
+                        <input type="number" step="0.10" id="p-buy" required placeholder="2.50">
+                    </div>
+                    <div class="form-group" style="flex:1;">
+                        <label>P. Venta (S/):</label>
+                        <input type="number" step="0.10" id="p-sell" required placeholder="3.50">
+                    </div>
+                </div>
+                <div class="form-group" id="stock-group">
+                    <label>Stock Inicial:</label>
+                    <input type="number" id="p-stock" value="10">
+                </div>
+                <div class="modal-btns">
+                    <button type="button" class="btn-add" style="background:var(--card-border); color:var(--text-main);" onclick="closeModal('prod-modal')">Cancelar</button>
+                    <button type="submit" class="btn-add" style="flex:1; justify-content:center;">Guardar Producto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Hacer Pedido -->
+    <div class="modal-overlay" id="order-modal">
+        <div class="modal">
+            <h3>Hacer Pedido de Stock</h3>
+            <input type="hidden" id="order-prod-id">
+            <p id="order-prod-name" style="margin-bottom:16px; color:var(--text-muted); font-weight:600;"></p>
+            <div class="form-group">
+                <label>Cantidad a solicitar al proveedor:</label>
+                <input type="number" id="order-qty" value="10" min="1" required>
+            </div>
+            <div class="modal-btns">
+                <button type="button" class="btn-add" style="background:var(--card-border); color:var(--text-main);" onclick="closeModal('order-modal')">Cancelar</button>
+                <button type="button" class="btn-add" style="flex:1; justify-content:center;" onclick="confirmOrder()">Confirmar Pedido</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const defaultImg = "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=60";
+
+        let products = JSON.parse(localStorage.getItem('pf_products')) || [
+            { id: 1, name: 'Inka Cola 500ml', buyPrice: 2.50, sellPrice: 3.50, stock: 4, img: 'https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=500&auto=format&fit=crop&q=60' },
+            { id: 2, name: 'Galletas Soda', buyPrice: 0.80, sellPrice: 1.20, stock: 0, img: 'https://images.unsplash.com/photo-1590080875515-8a3a8dc5735e?w=500&auto=format&fit=crop&q=60' }
+        ];
+
+        let orders = JSON.parse(localStorage.getItem('pf_orders')) || [
+            { id: 101, prodId: 2, prodName: 'Galletas Soda', qty: 15, status: 'Pendiente' }
+        ];
+
+        let currentTab = 'prod';
+
+        function saveData() {
+            localStorage.setItem('pf_products', JSON.stringify(products));
+            localStorage.setItem('pf_orders', JSON.stringify(orders));
+        }
+
+        function render() {
+            const searchVal = document.getElementById('search-input').value.toLowerCase();
+
+            const avail = products.filter(p => p.stock > 0 && p.name.toLowerCase().includes(searchVal));
+            const out = products.filter(p => p.stock === 0 && p.name.toLowerCase().includes(searchVal));
+            const pend = orders.filter(o => o.status === 'Pendiente');
+
+            document.getElementById('b-prod').innerText = products.filter(p => p.stock > 0).length;
+            document.getElementById('b-out').innerText = products.filter(p => p.stock === 0).length;
+            document.getElementById('b-ord').innerText = pend.length;
+
+            document.getElementById('view-prod').innerHTML = avail.map(p => cardHTML(p)).join('');
+            document.getElementById('view-out').innerHTML = out.map(p => cardHTML(p)).join('');
+
+            document.getElementById('tbody-ord').innerHTML = orders.filter(o => o.prodName.toLowerCase().includes(searchVal)).map(o => `
+                <tr>
+                    <td><strong>${o.prodName}</strong></td>
+                    <td>+${o.qty} unid.</td>
+                    <td><span style="color:${o.status === 'Pendiente' ? '#F59E0B' : '#34D399'}; font-weight:bold;">${o.status}</span></td>
+                    <td>
+                        ${o.status === 'Pendiente' ? `<button class="btn-complete" onclick="completeOrder(${o.id})">Completar</button>` : '<i class="fa-solid fa-check-circle" style="color:#34D399;"></i> Sumado'}
+                    </td>
+                </tr>
+            `).join('');
+
+            saveData();
+        }
+
+        function cardHTML(p) {
+            const profit = p.sellPrice - p.buyPrice;
+            return `
+                <div class="card">
+                    <div class="card-img-container">
+                        <img src="${p.img || defaultImg}" class="card-img" alt="${p.name}">
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="card-header">
+                                <div class="card-title">${p.name}</div>
+                                <div class="actions-card">
+                                    <button class="btn-icon" title="Editar" onclick="openProductModal(${p.id})"><i class="fa-solid fa-pen"></i></button>
+                                    <button class="btn-icon del" title="Eliminar" onclick="deleteProduct(${p.id})"><i class="fa-solid fa-trash"></i></button>
+                                </div>
+                            </div>
+
+                            <div class="price-tag-group">
+                                <div class="price-item"><label>Compra</label><span>S/ ${p.buyPrice.toFixed(2)}</span></div>
+                                <div class="price-item"><label>Venta</label><span>S/ ${p.sellPrice.toFixed(2)}</span></div>
+                                <div class="price-item gain"><label>Ganancia</label><span>+S/ ${profit.toFixed(2)}</span></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="stock-box">
+                                <span style="font-size:0.85rem; font-weight:600; color:var(--text-muted)">Stock:</span>
+                                <div>
+                                    <button class="btn-qty" onclick="modStock(${p.id}, -1)">-</button>
+                                    <strong style="margin: 0 10px; font-size:1.1rem; color:var(--text-main);">${p.stock}</strong>
+                                    <button class="btn-qty" onclick="modStock(${p.id}, 1)">+</button>
+                                </div>
+                            </div>
+                            <button class="btn-order" onclick="openOrderModal(${p.id})"><i class="fa-solid fa-cart-plus"></i> Pedir Stock</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function modStock(id, delta) {
+            let p = products.find(item => item.id === id);
+            if (p) {
+                p.stock = Math.max(0, p.stock + delta);
+                render();
+            }
+        }
+
+        function deleteProduct(id) {
+            if (confirm("¿Deseas eliminar este producto permanentemente?")) {
+                products = products.filter(p => p.id !== id);
+                render();
+            }
+        }
+
+        function openProductModal(editId = null) {
+            document.getElementById('prod-modal').classList.add('active');
+            document.getElementById('p-img-file').value = "";
+
+            if (editId) {
+                let p = products.find(item => item.id === editId);
+                document.getElementById('modal-title').innerText = "Editar Producto";
+                document.getElementById('edit-id').value = p.id;
+                document.getElementById('p-name').value = p.name;
+                document.getElementById('p-buy').value = p.buyPrice;
+                document.getElementById('p-sell').value = p.sellPrice;
+                document.getElementById('stock-group').style.display = 'none';
+            } else {
+                document.getElementById('modal-title').innerText = "Nuevo Producto";
+                document.getElementById('prod-form').reset();
+                document.getElementById('edit-id').value = "";
+                document.getElementById('stock-group').style.display = 'block';
+            }
+        }
+
+        function openOrderModal(id) {
+            let p = products.find(item => item.id === id);
+            document.getElementById('order-prod-id').value = p.id;
+            document.getElementById('order-prod-name').innerText = `Producto: ${p.name}`;
+            document.getElementById('order-modal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const name = document.getElementById('p-name').value;
+            const buyPrice = parseFloat(document.getElementById('p-buy').value);
+            const sellPrice = parseFloat(document.getElementById('p-sell').value);
+            const fileInput = document.getElementById('p-img-file');
+
+            const processProduct = (imageURL) => {
+                if (id) {
+                    let p = products.find(item => item.id == id);
+                    p.name = name;
+                    p.buyPrice = buyPrice;
+                    p.sellPrice = sellPrice;
+                    if (imageURL) p.img = imageURL;
+                } else {
+                    const stock = parseInt(document.getElementById('p-stock').value) || 0;
+                    products.push({
+                        id: Date.now(),
+                        name: name,
+                        buyPrice: buyPrice,
+                        sellPrice: sellPrice,
+                        stock: stock,
+                        img: imageURL || defaultImg
+                    });
+                }
+                closeModal('prod-modal');
+                render();
+            };
+
+            if (fileInput.files && fileInput.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    processProduct(evt.target.result);
+                };
+                reader.readAsDataURL(fileInput.files[0]);
+            } else {
+                processProduct(null);
+            }
+        }
+
+        function confirmOrder() {
+            const prodId = parseInt(document.getElementById('order-prod-id').value);
+            const qty = parseInt(document.getElementById('order-qty').value);
+            let p = products.find(item => item.id === prodId);
+
+            if (qty && qty > 0 && p) {
+                orders.unshift({
+                    id: Date.now(),
+                    prodId: p.id,
+                    prodName: p.name,
+                    qty: qty,
+                    status: 'Pendiente'
+                });
+                closeModal('order-modal');
+                showTab('ord');
+            }
+        }
+
+        function completeOrder(orderId) {
+            let o = orders.find(item => item.id === orderId);
+            if (o && o.status === 'Pendiente') {
+                o.status = 'Completado';
+                let p = products.find(item => item.id === o.prodId);
+                if (p) p.stock += o.qty;
+                render();
+            }
+        }
+
+        function showTab(tab) {
+            currentTab = tab;
+            // Sidebar PC
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            document.getElementById(`nav-${tab}`).classList.add('active');
+
+            // Bottom Nav Celular
+            document.querySelectorAll('.mobile-nav button').forEach(el => el.classList.remove('active'));
+            document.getElementById(`mnav-${tab}`).classList.add('active');
+
+            document.getElementById('view-prod').classList.toggle('hidden', tab !== 'prod');
+            document.getElementById('view-out').classList.toggle('hidden', tab !== 'out');
+            document.getElementById('view-ord').classList.toggle('hidden', tab !== 'ord');
+
+            document.getElementById('title').innerText = 
+                tab === 'prod' ? 'Inventario de Productos' :
+                tab === 'out' ? 'Productos Agotados (Stock 0)' : 'Pedidos Pendientes';
+
+            render();
+        }
+
+        render();
+    </script>
+</body>
+</html>
